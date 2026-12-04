@@ -1,0 +1,462 @@
+{% load tz %}
+
+<!DOCTYPE html>
+
+<html lang="en"> <head>     <meta charset="UTF-8">     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+
+<title>Ticket Details | ResolveDesk</title>
+
+<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css"
+      rel="stylesheet">
+
+<style>
+    .timeline {
+        position: relative;
+        padding-left: 30px;
+    }
+
+    .timeline::before {
+        content: '';
+        position: absolute;
+        left: 8px;
+        top: 8px;
+        bottom: 8px;
+        width: 2px;
+        background: #dee2e6;
+    }
+
+    .timeline-item {
+        position: relative;
+        margin-bottom: 25px;
+    }
+
+    .timeline-dot {
+        position: absolute;
+        left: -28px;
+        top: 5px;
+        width: 14px;
+        height: 14px;
+        border-radius: 50%;
+        background: #0d6efd;
+        border: 3px solid #cfe2ff;
+    }
+
+    .timeline-item:last-child {
+        margin-bottom: 0;
+    }
+
+    .message {
+        max-width: 85%;
+        padding: 14px 18px;
+        border-radius: 12px;
+        margin-bottom: 15px;
+    }
+
+    .customer-message {
+        background: #e7f1ff;
+        margin-right: auto;
+    }
+
+    .agent-message {
+        background: #e8f5e9;
+        margin-left: auto;
+    }
+</style>
+
+
+</head>
+
+<body class="bg-light">
+
+<div class="container py-5">
+
+
+<!-- Page Header -->
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+        <h2 class="fw-bold mb-1">Ticket Details</h2>
+        <p class="text-muted mb-0">
+            Review and manage customer support requests.
+        </p>
+    </div>
+
+{% if request.user.role == 'admin' %}
+
+    <a href="{% url 'admin_all_tickets' %}"
+       class="btn btn-outline-secondary">
+        ← Back to All Tickets
+    </a>
+
+{% else %}
+
+    <a href="{% url 'agent_dashboard' %}"
+       class="btn btn-outline-secondary">
+        ← Back to Dashboard
+    </a>
+
+{% endif %}
+
+</div>
+
+<div class="row g-4">
+
+    <!-- Main Content -->
+    <div class="col-lg-8">
+
+        <!-- Ticket Information -->
+        <div class="card border-0 shadow-sm">
+            <div class="card-body p-4">
+
+                <div class="d-flex justify-content-between align-items-center mb-3">
+
+                    <span class="text-muted">
+                        Ticket #{{ ticket.id }}
+                    </span>
+
+                    <span class="badge
+                        {% if ticket.status == 'open' %}bg-danger
+                        {% elif ticket.status == 'in_progress' %}bg-warning text-dark
+                        {% elif ticket.status == 'resolved' %}bg-success
+                        {% else %}bg-secondary{% endif %}">
+
+                        {{ ticket.get_status_display }}
+
+                    </span>
+
+                </div>
+
+                <h3 class="fw-bold">{{ ticket.title }}</h3>
+
+                <hr>
+
+                <h6 class="fw-bold">Description</h6>
+
+                <p class="text-secondary">
+                    {{ ticket.description|linebreaksbr }}
+                </p>
+
+                <hr>
+
+                <div class="row">
+
+                    <div class="col-md-6 mb-3">
+                        <small class="text-muted">Customer</small>
+                        <p class="fw-semibold mb-0">
+                            {{ ticket.customer.username }}
+                        </p>
+                    </div>
+
+                    <div class="col-md-6 mb-3">
+                        <small class="text-muted">Assigned Agent</small>
+                        <p class="fw-semibold mb-0">
+                            {{ ticket.assigned_to.username|default:"Not Assigned" }}
+                        </p>
+                    </div>
+
+                        <div class="col-md-6 mb-3">
+                        <small class="text-muted">Priority</small>
+                        <p class="fw-semibold mb-0">
+                            {{ ticket.get_priority_display }}
+                        </p>
+                    </div>
+
+                    <div class="col-md-6 mb-3">
+                        <small class="text-muted">Category</small>
+                        <p class="fw-semibold mb-0">
+                            {{ ticket.get_category_display }}
+                        </p>
+                    </div>
+
+                    <div class="col-md-6 mb-3">
+                        <small class="text-muted">Created Date</small>
+                        <p class="fw-semibold mb-0">
+                            {{ ticket.created_at|localtime|date:"d M Y, h:i A" }}
+                        </p>
+                    </div>
+
+                    <div class="col-md-6">
+                        <small class="text-muted">Last Updated</small>
+                        <p class="fw-semibold mb-0">
+                            {{ ticket.updated_at|localtime|date:"d M Y, h:i A" }}
+                        </p>
+                    </div>
+
+                    <div class="col-md-6 mt-3">
+    <small class="text-muted">SLA Deadline</small>
+    <p class="fw-semibold mb-0">
+        {% if ticket.sla_deadline %}
+            {{ ticket.sla_deadline|localtime|date:"d M Y, h:i A" }}
+        {% else %}
+            Not Set
+        {% endif %}
+    </p>
+</div>
+
+<div class="col-md-6 mt-3">
+    <small class="text-muted">SLA Status</small>
+    <p class="mb-0">
+        {% if sla_status == 'Within SLA' %}
+        <span class="badge bg-success">Within SLA</span>
+        
+        {% elif sla_status == 'SLA Breached' %}
+        <span class="badge bg-danger">SLA Breached</span>
+        
+        {% elif sla_status == 'Completed Within SLA' %}
+        <span class="badge bg-primary">Completed Within SLA</span>
+        
+        {% elif sla_status == 'Completed Late' %}
+        <span class="badge bg-danger">Completed Late</span>
+        
+        {% else %}
+        <span class="badge bg-secondary">Not Set</span>
+        {% endif %}
+    </p>
+</div>
+
+                </div>
+
+            </div>
+        </div>
+
+        <!-- Ticket Conversation -->
+        <div class="card border-0 shadow-sm mt-4">
+
+            <div class="card-body p-4">
+
+                <h5 class="fw-bold mb-4">
+                    Ticket Conversation
+                </h5>
+
+                {% if comments %}
+
+                    {% for comment in comments %}
+
+                        <div class="message
+                            {% if comment.sender.role == 'customer' %}
+                                customer-message
+                            {% else %}
+                                agent-message
+                            {% endif %}">
+
+                            <div class="mb-2">
+                                <strong>
+                                    {{ comment.sender.username }}
+
+                                    {% if comment.sender.role == 'customer' %}
+                                        <span class="badge bg-primary">
+                                            Customer
+                                        </span>
+                                    {% else %}
+                                        <span class="badge bg-success">
+                                            Support Team
+                                        </span>
+                                    {% endif %}
+                                </strong>
+                            </div>
+
+                            <p class="mb-2">
+                                {{ comment.message|linebreaksbr }}
+                            </p>
+
+                            <small class="text-muted">
+                                {{ comment.created_at|localtime|date:"d M Y, h:i A" }}
+                            </small>
+
+                        </div>
+
+                    {% endfor %}
+
+                {% else %}
+
+                    <div class="text-center py-4">
+                        <p class="text-muted mb-0">
+                            No messages yet.
+                        </p>
+                    </div>
+
+                {% endif %}
+
+                <hr>
+
+                <!-- Agent Reply Form -->
+                <form method="POST">
+
+                    {% csrf_token %}
+
+                    <label class="form-label fw-semibold">
+                        Reply to Customer
+                    </label>
+
+                    {{ comment_form.message }}
+
+                    {% if comment_form.message.errors %}
+                        <div class="text-danger small mt-1">
+                            {{ comment_form.message.errors }}
+                        </div>
+                    {% endif %}
+
+                    <div class="text-end mt-3">
+
+                        <button type="submit"
+                                class="btn btn-success">
+
+                            Send Reply
+
+                        </button>
+
+                    </div>
+
+                </form>
+
+            </div>
+        </div>
+
+        <!-- Ticket Activity History -->
+        <div class="card border-0 shadow-sm mt-4">
+
+            <div class="card-body p-4">
+
+                <h5 class="fw-bold mb-4">
+                    Ticket Activity History
+                </h5>
+
+                {% if status_history %}
+
+                    <div class="timeline">
+
+                        {% for history in status_history %}
+
+                            <div class="timeline-item">
+
+                                <div class="timeline-dot"></div>
+
+                                <h6 class="fw-bold mb-1">
+
+                                    {% if history.old_status %}
+                                        {{ history.get_old_status_display }} →
+                                    {% else %}
+                                        Created as
+                                    {% endif %}
+
+                                    {{ history.get_new_status_display }}
+
+                                </h6>
+
+                                <p class="text-muted small mb-1">
+
+                                    Updated by:
+
+                                    {% if history.changed_by %}
+                                        {{ history.changed_by.username }}
+                                    {% else %}
+                                        Unknown
+                                    {% endif %}
+
+                                </p>
+
+                                <small class="text-secondary">
+                                    {{ history.changed_at|localtime|date:"d M Y, h:i A" }}
+                                </small>
+
+                            </div>
+
+                        {% endfor %}
+
+                    </div>
+
+                {% else %}
+
+                    <div class="text-center py-4">
+                        <p class="text-muted mb-0">
+                            No status history available yet.
+                        </p>
+                    </div>
+
+                {% endif %}
+
+            </div>
+        </div>
+
+    </div>
+
+    <!-- Sidebar -->
+    <div class="col-lg-4">
+
+        <!-- Update Status -->
+        <div class="card border-0 shadow-sm">
+
+            <div class="card-body p-4">
+
+                <h5 class="fw-bold mb-3">
+                    Update Ticket Status
+                </h5>
+
+                <p class="text-muted small">
+                    Change the current status of this support ticket.
+                </p>
+
+                <form method="POST">
+
+                    {% csrf_token %}
+
+                    <label class="form-label fw-semibold">
+                        Ticket Status
+                    </label>
+
+                    <select name="status" class="form-select mb-3">
+
+                        {% for value, label in ticket.STATUS_CHOICES %}
+
+                            <option value="{{ value }}"
+                                {% if ticket.status == value %}selected{% endif %}>
+
+                                {{ label }}
+
+                            </option>
+
+                        {% endfor %}
+
+                    </select>
+
+                    <button type="submit"
+                            class="btn btn-primary w-100">
+
+                        Update Status
+
+                    </button>
+
+                </form>
+
+            </div>
+
+        </div>
+
+        <!-- Support Information -->
+        <div class="card border-0 shadow-sm mt-4">
+
+            <div class="card-body p-4">
+
+                <h6 class="fw-bold">
+                    ResolveDesk Support
+                </h6>
+
+                <p class="text-muted small mb-0">
+                    Keep ticket statuses updated and respond to customer
+                    messages promptly so customers can track their
+                    support requests.
+                </p>
+
+            </div>
+
+        </div>
+
+    </div>
+
+</div>
+
+
+</div>
+
+</body>
+</html>
