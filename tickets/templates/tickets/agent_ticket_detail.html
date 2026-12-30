@@ -432,6 +432,56 @@
 
         </div>
 
+        <!-- Update Ticket Category -->
+<div class="card border-0 shadow-sm mt-4">
+
+    <div class="card-body p-4">
+
+        <h5 class="fw-bold mb-3">
+            Review AI Ticket Category
+        </h5>
+
+        <p class="text-muted small">
+            Check the AI-predicted category and correct it
+            if it does not match the customer's issue.
+        </p>
+
+        <form method="POST">
+
+            {% csrf_token %}
+
+            <label class="form-label fw-semibold">
+                Ticket Category
+            </label>
+
+            <select name="category" class="form-select mb-3">
+
+                {% for value, label in ticket.CATEGORY_CHOICES %}
+
+                    <option value="{{ value }}"
+                        {% if ticket.category == value %}selected{% endif %}>
+
+                        {{ label }}
+
+                    </option>
+
+                {% endfor %}
+
+            </select>
+
+            <button type="submit"
+                    class="btn btn-success w-100">
+
+                Update Category
+
+            </button>
+
+        </form>
+
+    </div>
+
+</div>
+
         <!-- Support Information -->
         <div class="card border-0 shadow-sm mt-4">
 

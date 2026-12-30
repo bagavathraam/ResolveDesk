@@ -6,7 +6,7 @@ class TicketForm(forms.ModelForm):
 
     class Meta:
         model = Ticket
-        fields = ['title', 'description', 'priority', 'category']
+        fields = ['title', 'description', 'priority']
 
         widgets = {
             'title': forms.TextInput(attrs={
@@ -21,10 +21,6 @@ class TicketForm(forms.ModelForm):
             }),
 
             'priority': forms.Select(attrs={
-                'class': 'form-select'
-            }),
-
-            'category': forms.Select(attrs={
                 'class': 'form-select'
             }),
         }

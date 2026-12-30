@@ -36,13 +36,13 @@
 <div class="container">
 
     <h3 class="brand mb-4">ResolveDesk</h3>
-    
+
     <form method="POST" action="{% url 'customer_logout' %}">
-    {% csrf_token %}
-    <button type="submit" class="btn btn-outline-danger">
-        Logout
-    </button>
-</form>
+        {% csrf_token %}
+        <button type="submit" class="btn btn-outline-danger">
+            Logout
+        </button>
+    </form>
 
     <div class="d-flex justify-content-between align-items-center mb-4">
         <h4>My Tickets</h4>
@@ -52,15 +52,30 @@
         </a>
     </div>
 
+    <!-- Django Messages -->
+    {% if messages %}
+        {% for message in messages %}
+            <div class="alert alert-warning alert-dismissible fade show" role="alert">
+                {{ message }}
+
+                <button type="button"
+                        class="btn-close"
+                        data-bs-dismiss="alert"
+                        aria-label="Close">
+                </button>
+            </div>
+        {% endfor %}
+    {% endif %}
+
     {% for ticket in tickets %}
 
     <div class="ticket-card">
 
         <h5>
-    <a href="{% url 'ticket_detail' ticket.id %}" class="text-decoration-none">
-        {{ ticket.title }}
-    </a>
-</h5>
+            <a href="{% url 'ticket_detail' ticket.id %}" class="text-decoration-none">
+                {{ ticket.title }}
+            </a>
+        </h5>
 
         <p>{{ ticket.description }}</p>
 
@@ -91,6 +106,8 @@
     {% endfor %}
 
 </div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
 
 </body>
 </html>

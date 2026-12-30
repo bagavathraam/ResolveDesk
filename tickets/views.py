@@ -9,7 +9,8 @@ from django.core.paginator import Paginator
 from datetime import timedelta
 from django.utils import timezone
 from .email_utils import send_notification_email
-from .ai_categorizer import predict_category
+from .ai_categorizer import predict_category_with_confidence
+from .ai_categorizer import predict_category_with_confidence
 
 from rest_framework.decorators import api_view, permission_classes
 from rest_framework.permissions import IsAuthenticated
@@ -25,6 +26,9 @@ from rest_framework.pagination import PageNumberPagination
 from drf_spectacular.utils import extend_schema, extend_schema_view, OpenApiResponse
 from drf_spectacular.utils import (extend_schema, extend_schema_view, OpenApiResponse, OpenApiParameter,)
 
+from django.contrib import messages
+
+
 @login_required
 def create_ticket(request):
 
@@ -33,10 +37,17 @@ def create_ticket(request):
 
         if form.is_valid():
             ticket = form.save(commit=False)
-            ticket.category = predict_category(
+
+            # AI category prediction
+            prediction = predict_category_with_confidence(
                 ticket.title,
                 ticket.description
             )
+
+            # Assign predicted category or fallback category
+            ticket.category = prediction['category']
+
+            # Assign ticket to logged-in customer
             ticket.customer = request.user
 
             # Set SLA based on ticket priority
@@ -51,8 +62,10 @@ def create_ticket(request):
                 hours=sla_hours[ticket.priority]
             )
 
+            # Save ticket
             ticket.save()
 
+            # Create ticket status history
             TicketStatusHistory.objects.create(
                 ticket=ticket,
                 old_status=None,
@@ -70,6 +83,15 @@ def create_ticket(request):
                         f'Thank you for contacting ResolveDesk.',
                 recipient_email=request.user.email
             )
+
+            # Check whether manual category review is required
+            if prediction['needs_review']:
+                messages.warning(
+                    request,
+                    'AI could not confidently identify your ticket category. '
+                    'It has been temporarily assigned to General '
+                    'and requires manual review.'
+                )
 
             return redirect('my_tickets')
 
@@ -231,10 +253,48 @@ def agent_ticket_detail(request, ticket_id):
 
     if request.method == 'POST':
 
-        if 'status' in request.POST:
+        # Update Ticket Category
+        if 'category' in request.POST:
+
+            new_category = request.POST.get('category')
+
+            valid_categories = dict(Ticket.CATEGORY_CHOICES)
+
+            if new_category in valid_categories:
+
+                if new_category != ticket.category:
+
+                    ticket.category = new_category
+                    ticket.save(update_fields=['category'])
+
+                    messages.success(
+                        request,
+                        'Ticket category updated successfully.'
+                    )
+
+                else:
+                    messages.info(
+                        request,
+                        'The selected category is already assigned.'
+                    )
+
+            else:
+                messages.error(
+                    request,
+                    'Invalid ticket category selected.'
+                )
+
+        # Update Ticket Status
+        elif 'status' in request.POST:
+
             new_status = request.POST.get('status')
 
-            valid_statuses = ['open', 'in_progress', 'resolved', 'closed']
+            valid_statuses = [
+                'open',
+                'in_progress',
+                'resolved',
+                'closed'
+            ]
 
             if new_status in valid_statuses and new_status != ticket.status:
 
@@ -268,10 +328,13 @@ def agent_ticket_detail(request, ticket_id):
                     recipient_email=ticket.customer.email
                 )
 
+        # Add Ticket Comment
         elif 'message' in request.POST:
+
             comment_form = TicketCommentForm(request.POST)
 
             if comment_form.is_valid():
+
                 comment = comment_form.save(commit=False)
                 comment.ticket = ticket
                 comment.sender = request.user
@@ -279,6 +342,7 @@ def agent_ticket_detail(request, ticket_id):
 
                 # Send email to customer when agent replies
                 if request.user.role == 'agent':
+
                     send_notification_email(
                         subject='New Reply to Your Support Ticket',
                         message=f'Hello {ticket.customer.username},\n\n'
@@ -286,7 +350,7 @@ def agent_ticket_detail(request, ticket_id):
                                 f'Ticket ID: {ticket.id}\n'
                                 f'Title: {ticket.title}\n'
                                 f'Reply: {comment.message}\n\n'
-                                f'Please log in to ResolveDesk to view your ticket.',
+                                f'Please log in to ResolveDesk to view the ticket.',
                         recipient_email=ticket.customer.email
                     )
 

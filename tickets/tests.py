@@ -5,6 +5,7 @@ from .ai_categorizer import predict_category
 from .models import Ticket
 
 
+
 class AICategorizerTest(TestCase):
 
     # Test 1: Billing category prediction
