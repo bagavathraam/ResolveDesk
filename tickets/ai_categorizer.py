@@ -7,7 +7,7 @@ from sklearn.metrics.pairwise import cosine_similarity
 # Training examples: (ticket text, category)
 training_examples = [
 
-    # TECHNICAL (20)
+    # TECHNICAL
     ("Website is not loading", "technical"),
     ("Application keeps crashing", "technical"),
     ("I am getting a server error", "technical"),
@@ -29,7 +29,18 @@ training_examples = [
     ("The dashboard is not displaying correctly", "technical"),
     ("The application takes too long to respond", "technical"),
 
-    # BILLING (20)
+    ("Website error", "technical"),
+    ("Application error", "technical"),
+    ("System not working", "technical"),
+    ("Server not responding", "technical"),
+    ("Page loading problem", "technical"),
+    ("Software issue", "technical"),
+    ("Website problem", "technical"),
+    ("Application crashing", "technical"),
+    ("Network problem", "technical"),
+    ("Unable to open website", "technical"),
+
+    # BILLING
     ("My payment was deducted twice", "billing"),
     ("I have a problem with my invoice", "billing"),
     ("Payment failed during checkout", "billing"),
@@ -51,7 +62,23 @@ training_examples = [
     ("I was charged after cancelling my plan", "billing"),
     ("I need help with my subscription charges", "billing"),
 
-    # ACCOUNT (20)
+    ("Payment failed", "billing"),
+    ("Transaction failed", "billing"),
+    ("Payment unsuccessful", "billing"),
+    ("Unable to make payment", "billing"),
+    ("Payment not completed", "billing"),
+    ("Money deducted but transaction failed", "billing"),
+    ("Payment error", "billing"),
+    ("Transaction unsuccessful", "billing"),
+    ("Online payment problem", "billing"),
+    ("Payment declined", "billing"),
+    ("Refund problem", "billing"),
+    ("Invoice issue", "billing"),
+    ("Wrong payment amount", "billing"),
+    ("Subscription charges", "billing"),
+    ("Payment not received", "billing"),
+
+    # ACCOUNT
     ("I cannot log in to my account", "account"),
     ("I forgot my account password", "account"),
     ("I want to reset my password", "account"),
@@ -73,7 +100,23 @@ training_examples = [
     ("The password reset link is not working", "account"),
     ("I need to update my account information", "account"),
 
-    # SERVICE (20)
+    ("Login procedure", "account"),
+    ("How to login", "account"),
+    ("How to log in", "account"),
+    ("Unable to login", "account"),
+    ("Login problem", "account"),
+    ("Sign in procedure", "account"),
+    ("How to access my account", "account"),
+    ("Login instructions", "account"),
+    ("Account login help", "account"),
+    ("Unable to sign in", "account"),
+    ("Forgot password", "account"),
+    ("Password problem", "account"),
+    ("Account access problem", "account"),
+    ("Login issue", "account"),
+    ("Account locked", "account"),
+
+    # SERVICE
     ("I need help installing the software", "service"),
     ("Please assist me with product setup", "service"),
     ("I need guidance on configuring the application", "service"),
@@ -95,7 +138,18 @@ training_examples = [
     ("I want to know how to use this product", "service"),
     ("Please provide setup instructions", "service"),
 
-    # GENERAL (20)
+    ("Product installation", "service"),
+    ("Software installation", "service"),
+    ("Device setup", "service"),
+    ("Product activation", "service"),
+    ("Setup assistance", "service"),
+    ("Installation help", "service"),
+    ("Configuration help", "service"),
+    ("How to use product", "service"),
+    ("Service appointment", "service"),
+    ("Technician assistance", "service"),
+
+    # GENERAL
     ("I want to share my feedback", "general"),
     ("I have a general question", "general"),
     ("I would like to know more about your company", "general"),
@@ -111,11 +165,22 @@ training_examples = [
     ("I want to know about your company history", "general"),
     ("Please provide general information", "general"),
     ("I have an enquiry about your organisation", "general"),
-    ("I want to appreciate your customer support team", "general"),
+    ("I want to appreciate my customer support team", "general"),
     ("I would like to share my thoughts", "general"),
     ("I have a suggestion about your business", "general"),
     ("I want to know your business hours", "general"),
     ("I would like to submit a general enquiry", "general"),
+
+    ("General enquiry", "general"),
+    ("Customer feedback", "general"),
+    ("Company information", "general"),
+    ("Business hours", "general"),
+    ("General question", "general"),
+    ("Thank you", "general"),
+    ("Product feedback", "general"),
+    ("Suggestion", "general"),
+    ("General information", "general"),
+    ("Customer suggestion", "general"),
 ]
 
 
@@ -126,7 +191,7 @@ training_labels = [item[1] for item in training_examples]
 
 # Machine learning model
 model = Pipeline([
-    ("tfidf", TfidfVectorizer()),
+    ("tfidf", TfidfVectorizer(ngram_range=(1, 2))),
     ("classifier", LogisticRegression(max_iter=1000))
 ])
 
@@ -152,7 +217,7 @@ def predict_category_with_confidence(title, description):
     # Check whether the input contains enough meaningful words
     words = ticket_text.split()
 
-    if len(words) < 3:
+    if len(words) < 2:
         return {
             "category": "general",
             "confidence": 0.0,
@@ -203,4 +268,4 @@ def predict_category(title, description):
 
     result = predict_category_with_confidence(title, description)
 
-    return result["category"]   
+    return result["category"]
